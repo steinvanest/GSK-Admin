@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GSK Administratie</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --green: #4CAF50;
+    --green-dark: #2e7d32;
+    --green-light: #e8f5e9;
+    --green-mid: #81c784;
+    --bg: #f5f5f5;
+    --card: #ffffff;
+    --text: #1a1a1a;
+    --text-muted: #666;
+    --border: #e0e0e0;
+    --radius: 12px;
+    --radius-sm: 8px;
+    --orange: #e65100;
+    --orange-light: #fff3e0;
+  }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; }
+
+  /* NAV */
+  .topbar { background: #1a1a1a; padding: 0 20px; display: flex; align-items: center; height: 56px; position: sticky; top: 0; z-index: 50; }
+  .logo { color: var(--green); font-size: 17px; font-weight: 600; letter-spacing: 0.5px; }
+  .logo span { color: #fff; font-weight: 400; }
+  .nav-tabs { display: flex; gap: 4px; margin-left: auto; }
+  .nav-tab { padding: 7px 14px; border-radius: var(--radius-sm); font-size: 13px; cursor: pointer; border: none; background: transparent; color: #aaa; transition: all 0.15s; }
+  .nav-tab.active { background: var(--green); color: #fff; }
+  .nav-tab:hover:not(.active) { background: #2a2a2a; color: #fff; }
+
+  /* VIEWS */
+  .view { display: none; padding: 20px; max-width: 600px; margin: 0 auto; }
+  .view.active { display: block; }
+
+  /* CARDS */
+  .card { background: var(--card); border-radius: var(--radius); border: 1px solid var(--border); padding: 16px; margin-bottom: 12px; }
+  .section-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.6px; color: var(--text-muted); margin-bottom: 10px; }
+
+  /* SUMMARY BAR */
+  .summary-bar { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 16px; }
+  .sum-card { background: var(--card); border-radius: var(--radius); border: 1px solid var(--border); padding: 14px; text-align: center; }
+  .sum-val { font-size: 26px; font-weight: 600; color: var(--text); }
+  .sum-val.green { color: var(--green-dark); }
+  .sum-lbl { font-size: 11px; color: var(--text-muted); margin-top: 3px; }
+
+  /* QUICK ACTIONS */
+  .quick-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 16px; }
+  .qa-btn { background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 8px; text-align: center; cursor: pointer; transition: all 0.15s; }
+  .qa-btn:hover { border-color: var(--green); background: var(--green-light); }
+  .qa-icon { font-size: 22px; margin-bottom: 5px; }
+  .qa-label { font-size: 12px; color: var(--text-muted); }
+
+  /* ROUTE LIST */
+  .route-item { background: var(--card); border-radius: var(--radius); border: 1px solid var(--border); padding: 14px 16px; display: flex; align-items: center; gap: 12px; cursor: pointer; transition: all 0.2s; margin-bottom: 8px; }
+  .route-item.done { border-color: var(--green); background: #f1fdf2; cursor: default; }
+  .route-dot { width: 12px; height: 12px; border-radius: 50%; border: 2px solid #ccc; flex-shrink: 0; transition: all 0.2s; }
+  .route-item.done .route-dot { background: var(--green); border-color: var(--green); }
+  .route-info { flex: 1; min-width: 0; }
+  .route-name { font-size: 14px; font-weight: 500; }
+  .route-addr { font-size: 12px; color: var(--text-muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .done-tag { display: inline-block; margin-top: 4px; padding: 2px 8px; background: var(--green-light); color: var(--green-dark); border-radius: 20px; font-size: 11px; font-weight: 500; }
+  .route-price { text-align: right; flex-shrink: 0; }
+  .route-price .amt { font-size: 14px; font-weight: 600; color: var(--green-dark); }
+  .route-price .freq { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+  .check-icon { font-size: 18px; opacity: 0; transition: 0.2s; flex-shrink: 0; }
+  .route-item.done .check-icon { opacity: 1; }
+
+  /* MODAL */
+  .overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.45); z-index: 100; align-items: flex-end; justify-content: center; }
+  .overlay.open { display: flex; }
+  .modal { background: var(--card); border-radius: var(--radius) var(--radius) 0 0; padding: 24px 20px 32px; width: 100%; max-width: 500px; }
+  .modal-handle { width: 40px; height: 4px; background: #ddd; border-radius: 2px; margin: 0 auto 20px; }
+  .modal-title { font-size: 16px; font-weight: 600; margin-bottom: 4px; }
+  .modal-sub { font-size: 13px; color: var(--text-muted); margin-bottom: 18px; }
+  .svc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 16px; }
+  .svc-btn { padding: 12px 8px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: #fafafa; cursor: pointer; font-size: 13px; text-align: center; transition: all 0.15s; color: var(--text); }
+  .svc-btn.sel { background: var(--green); color: #fff; border-color: var(--green); font-weight: 500; }
+  .svc-btn:hover:not(.sel) { border-color: var(--green); }
+  .modal-note { width: 100%; padding: 10px 12px; border-radius: var(--radius-sm); border: 1px solid var(--border); font-size: 14px; font-family: inherit; background: #fafafa; color: var(--text); resize: none; margin-bottom: 14px; outline: none; }
+  .modal-note:focus { border-color: var(--green); }
+  .modal-price-row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; padding: 10px 14px; background: var(--green-light); border-radius: var(--radius-sm); }
+  .modal-price-lbl { font-size: 13px; color: var(--green-dark); }
+  .modal-price-val { font-size: 18px; font-weight: 600; color: var(--green-dark); }
+  .btn-confirm { width: 100%; padding: 14px; background: var(--green); color: #fff; border: none; border-radius: var(--radius-sm); font-size: 15px; font-weight: 600; cursor: pointer; transition: background 0.15s; }
+  .btn-confirm:hover { background: var(--green-dark); }
+  .btn-cancel { display: block; text-align: center; margin-top: 10px; color: var(--text-muted); font-size: 14px; cursor: pointer; }
+
+  /* CUSTOMER VIEW */
+  .login-box { background: var(--card); border-radius: var(--radius); border: 1px solid var(--border); padding: 24px; margin-bottom: 16px; }
+  .login-box h2 { font-size: 18px; font-weight: 600; margin-bottom: 6px; }
+  .login-box p { font-size: 13px; color: var(--text-muted); margin-bottom: 18px; }
+  .form-label { font-size: 12px; font-weight: 500; color: var(--text-muted); margin-bottom: 5px; display: block; }
+  .form-select, .form-input { width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); font-size: 14px; font-family: inherit; background: #fafafa; color: var(--text); margin-bottom: 12px; outline: none; }
+  .form-select:focus, .form-input:focus { border-color: var(--green); }
+  .btn-login { width: 100%; padding: 12px; background: var(--green); color: #fff; border: none; border-radius: var(--radius-sm); font-size: 15px; font-weight: 600; cursor: pointer; }
+  .cust-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+  .cust-name-big { font-size: 20px; font-weight: 600; }
+  .cust-addr-sm { font-size: 13px; color: var(--text-muted); margin-top: 2px; }
+  .btn-logout { padding: 6px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: transparent; font-size: 13px; cursor: pointer; color: var(--text-muted); }
+  .stats-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 14px; }
+  .stat-card { background: var(--card); border-radius: var(--radius); border: 1px solid var(--border); padding: 12px; text-align: center; }
+  .stat-val { font-size: 22px; font-weight: 600; }
+  .stat-lbl { font-size: 11px; color: var(--text-muted); margin-top: 3px; }
+  .history-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .history-table th { text-align: left; padding: 8px 8px; color: var(--text-muted); font-weight: 500; border-bottom: 1px solid var(--border); font-size: 12px; }
+  .history-table td { padding: 11px 8px; border-bottom: 1px solid var(--border); }
+  .history-table tr:last-child td { border-bottom: none; }
+  .pill { display: inline-block; padding: 2px 8px; border-radius: 20px; font-size: 11px; font-weight: 500; }
+  .pill-paid { background: var(--green-light); color: var(--green-dark); }
+  .pill-open { background: var(--orange-light); color: var(--orange); }
+  .open-bar { background: var(--orange-light); border-radius: var(--radius-sm); padding: 12px 14px; display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+  .open-bar-lbl { font-size: 13px; color: var(--orange); font-weight: 500; }
+  .open-bar-val { font-size: 18px; font-weight: 700; color: var(--orange); }
+
+  /* CLIENTS ADMIN */
+  .client-item { background: var(--card); border-radius: var(--radius); border: 1px solid var(--border); padding: 14px 16px; display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+  .avatar { width: 38px; height: 38px; border-radius: 50%; background: var(--green-light); display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 600; color: var(--green-dark); flex-shrink: 0; }
+  .client-info { flex: 1; min-width: 0; }
+  .client-name { font-size: 14px; font-weight: 500; }
+  .client-addr { font-size: 12px; color: var(--text-muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .client-right { text-align: right; flex-shrink: 0; }
+  .client-price { font-size: 13px; font-weight: 600; color: var(--green-dark); }
+  .client-open-warn { font-size: 11px; color: var(--orange); margin-top: 2px; }
+  .client-ok { font-size: 11px; color: var(--green-dark); margin-top: 2px; }
+
+  /* ADD CLIENT FORM */
+  .add-form { background: var(--card); border-radius: var(--radius); border: 1px solid var(--border); padding: 18px; margin-bottom: 14px; display: none; }
+  .add-form.open { display: block; }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .form-group { margin-bottom: 12px; }
+  .btn-add-toggle { width: 100%; padding: 12px; border: 1px dashed var(--green); border-radius: var(--radius); background: var(--green-light); color: var(--green-dark); font-size: 14px; font-weight: 500; cursor: pointer; margin-bottom: 12px; }
+  .btn-save { padding: 10px 20px; background: var(--green); color: #fff; border: none; border-radius: var(--radius-sm); font-size: 14px; font-weight: 600; cursor: pointer; }
+  .btn-discard { padding: 10px 16px; background: transparent; border: 1px solid var(--border); border-radius: var(--radius-sm); font-size: 14px; cursor: pointer; color: var(--text-muted); margin-left: 8px; }
+
+  /* TOAST */
+  .toast { position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(80px); background: #1a1a1a; color: #fff; padding: 12px 20px; border-radius: var(--radius-sm); font-size: 14px; transition: transform 0.3s; z-index: 200; white-space: nowrap; }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+
+  @media (max-width: 400px) {
+    .summary-bar, .stats-row { grid-template-columns: 1fr 1fr; }
+    .sum-card:last-child { grid-column: span 2; }
+    .quick-grid { grid-template-columns: 1fr 1fr; }
+    .qa-btn:last-child { grid-column: span 2; }
+    .history-table th:nth-child(3), .history-table td:nth-child(3) { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="logo">GSK <span>Administratie</span></div>
+  <div class="nav-tabs">
+    <button class="nav-tab active" onclick="switchTab('operator', this)">📋 Dag</button>
+    <button class="nav-tab" onclick="switchTab('customer', this)">👤 Klant</button>
+    <button class="nav-tab" onclick="switchTab('clients', this)">📁 Beheer</button>
+  </div>
+</div>
+
+<!-- =========== OPERATOR VIEW =========== -->
+<div class="view active" id="view-operator">
+  <div style="margin-bottom:16px; padding-top:4px;">
+    <div style="font-size:17px;font-weight:600;" id="greeting">Goedmorgen!</div>
+    <div style="font-size:13px;color:var(--text-muted);margin-top:2px;" id="today-label"></div>
+  </div>
+
+  <div class="summary-bar">
+    <div class="sum-card">
+      <div class="sum-val green" id="s-done">0</div>
+      <div class="sum-lbl">Gedaan</div>
+    </div>
+    <div class="sum-card">
+      <div class="sum-val" id="s-todo">0</div>
+      <div class="sum-lbl">Te gaan</div>
+    </div>
+    <div class="sum-card">
+      <div class="sum-val green" id="s-earned">€0</div>
+      <div class="sum-lbl">Verdiend</div>
+    </div>
+  </div>
+
+  <div class="quick-grid">
+    <div class="qa-btn" onclick="scrollToRoute()">
+      <div class="qa-icon">📍</div>
+      <div class="qa-label">Route</div>
+    </div>
+    <div class="qa-btn" onclick="showDayReport()">
+      <div class="qa-icon">📄</div>
+      <div class="qa-label">Dagrapport</div>
+    </div>
+    <div class="qa-btn" onclick="switchTab('clients', document.querySelectorAll('.nav-tab')[2])">
+      <div class="qa-icon">➕</div>
+      <div class="qa-label">Klant toevoegen</div>
+    </div>
+  </div>
+
+  <div class="section-label">Vandaag op de route</div>
+  <div id="route-list"></div>
+</div>
+
+<!-- =========== CUSTOMER VIEW =========== -->
+<div class="view" id="view-customer">
+  <!-- Login state -->
+  <div id="cust-login">
+    <div class="login-box">
+      <h2>Mijn wasoverzicht</h2>
+      <p>Log in om uw persoonlijk overzicht te bekijken.</p>
+      <label class="form-label">Kies uw naam</label>
+      <select class="form-select" id="cust-select">
+        <option value="">— Selecteer —</option>
+      </select>
+      <label class="form-label">Wachtwoord</label>
+      <input class="form-input" type="password" id="cust-pass" placeholder="••••••" />
+      <button class="btn-login" onclick="doLogin()">Inloggen</button>
+    </div>
+    <div style="font-size:12px;color:var(--text-muted);text-align:center;">Uw wachtwoord ontvangt u van GSK bij inschrijving.</div>
+  </div>
+
+  <!-- Logged in state -->
+  <div id="cust-portal" style="display:none;">
+    <div class="cust-header">
+      <div>
+        <div class="cust-name-big" id="portal-name"></div>
+        <div class="cust-addr-sm" id="portal-addr"></div>
+      </div>
+      <button class="btn-logout" onclick="doLogout()">Uitloggen</button>
+    </div>
+    <div class="stats-row" id="portal-stats"></div>
+    <div id="portal-open-bar"></div>
+    <div class="card">
+      <div class="section-label">Wasgeschiedenis</div>
+      <table class="history-table" id="portal-table">
+        <thead><tr><th>Datum</th><th>Dienst</th><th>Bedrag</th><th>Status</th></tr></thead>
+        <tbody id="portal-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- =========== CLIENTS ADMIN =========== -->
+<div class="view" id="view-clients">
+  <button class="btn-add-toggle" onclick="toggleAddForm()">＋ Nieuwe klant toevoegen</button>
+
+  <div class="add-form" id="add-form">
+    <div class="section-label" style="margin-bottom:14px">Nieuwe klant</div>
+    <div class="form-group">
+      <label class="form-label">Naam</label>
+      <input class="form-input" id="new-name" placeholder="Familie De Vries" />
+    </div>
+    <div class="form-group">
+      <label class="form-label">Adres</label>
+      <input class="form-input" id="new-addr" placeholder="Straat 12, Breda" />
+    </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label class="form-label">Prijs per beurt (€)</label>
+        <input class="form-input" id="new-price" type="number" placeholder="18" />
+      </div>
+      <div class="form-group">
+        <label class="form-label">Frequentie</label>
+        <select class="form-select" id="new-freq" style="margin-bottom:0">
+          <option>Elke week</option>
+          <option>Elke 2 weken</option>
+          <option selected>Elke 4 weken</option>
+          <option>Elke 6 weken</option>
+          <option>Op aanvraag</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Wachtwoord klant</label>
+      <input class="form-input" id="new-pass" placeholder="bijv. gsk-devries" />
+    </div>
+    <button class="btn-save" onclick="saveNewClient()">Opslaan</button>
+    <button class="btn-discard" onclick="toggleAddForm()">Annuleren</button>
+  </div>
+
+  <div class="section-label">Alle klanten</div>
+  <div id="clients-list"></div>
+</div>
+
+<!-- MODAL -->
+<div class="overlay" id="modal-overlay">
+  <div class="modal">
+    <div class="modal-handle"></div>
+    <div class="modal-title" id="modal-cust-name"></div>
+    <div class="modal-sub" id="modal-cust-addr"></div>
+    <div class="section-label">Wat heb je gedaan?</div>
+    <div class="svc-grid" id="svc-grid"></div>
+    <textarea class="modal-note" id="modal-note" rows="2" placeholder="Opmerking (optioneel)..."></textarea>
+    <div class="modal-price-row">
+      <span class="modal-price-lbl">Bedrag te factureren</span>
+      <span class="modal-price-val" id="modal-price"></span>
+    </div>
+    <button class="btn-confirm" onclick="confirmVisit()">✓ Bezoek bevestigen</button>
+    <span class="btn-cancel" onclick="closeModal()">Annuleren</span>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ---- DATA ----
+const SERVICES = ['Ramen buiten', 'Ramen binnen + buiten', 'Kozijnen', 'Dakramen', 'Schoonmaak'];
+
+let customers = JSON.parse(localStorage.getItem('gsk_customers') || 'null') || [
+  { id: 1, name: 'Familie De Vries', addr: 'Brugstraat 14, Breda', price: 18, freq: 'Elke 4 weken', pass: 'gsk-devries', history: [
+    { date: '12 mrt 2025', service: 'Ramen buiten', amount: 18, paid: true },
+    { date: '10 feb 2025', service: 'Ramen buiten', amount: 18, paid: true },
+    { date: '13 jan 2025', service: 'Ramen buiten', amount: 18, paid: true },
+    { date: '16 dec 2024', service: 'Kozijnen', amount: 24, paid: false },
+  ]},
+  { id: 2, name: 'Bakkerij Smits', addr: 'Marktplein 3, Tilburg', price: 35, freq: 'Elke 2 weken', pass: 'gsk-smits', history: [
+    { date: '15 mrt 2025', service: 'Ramen binnen + buiten', amount: 35, paid: true },
+    { date: '1 mrt 2025', service: 'Ramen binnen + buiten', amount: 35, paid: true },
+    { date: '15 feb 2025', service: 'Ramen binnen + buiten', amount: 35, paid: false },
+  ]},
+  { id: 3, name: 'Mevr. Janssen', addr: 'Kerkweg 7, Oosterhout', price: 14, freq: 'Elke 4 weken', pass: 'gsk-janssen', history: [
+    { date: '8 mrt 2025', service: 'Ramen buiten', amount: 14, paid: true },
+    { date: '8 feb 2025', service: 'Ramen buiten', amount: 14, paid: true },
+  ]},
+  { id: 4, name: 'Kantoor Van Loon', addr: 'Industrieweg 22, Breda', price: 55, freq: 'Elke week', pass: 'gsk-vanloon', history: [
+    { date: '14 mrt 2025', service: 'Ramen binnen + buiten', amount: 55, paid: true },
+    { date: '7 mrt 2025', service: 'Ramen binnen + buiten', amount: 55, paid: true },
+    { date: '28 feb 2025', service: 'Dakramen', amount: 70, paid: false },
+  ]},
+  { id: 5, name: 'Familie Peeters', addr: 'Lindenlaan 5, Etten-Leur', price: 16, freq: 'Elke 4 weken', pass: 'gsk-peeters', history: [
+    { date: '11 mrt 2025', service: 'Ramen buiten', amount: 16, paid: true },
+  ]},
+];
+
+let visits = JSON.parse(localStorage.getItem('gsk_visits_' + todayKey()) || '{}');
+let activeCustomer = null;
+let loggedInCustomer = null;
+
+function todayKey() {
+  const d = new Date();
+  return d.toISOString().slice(0, 10);
+}
+
+function save() {
+  localStorage.setItem('gsk_customers', JSON.stringify(customers));
+  localStorage.setItem('gsk_visits_' + todayKey(), JSON.stringify(visits));
+}
+
+function nextId() {
+  return customers.length ? Math.max(...customers.map(c => c.id)) + 1 : 1;
+}
+
+// ---- INIT ----
+window.onload = function() {
+  const d = new Date();
+  const hour = d.getHours();
+  const greet = hour < 12 ? 'Goedmorgen!' : hour < 18 ? 'Goedemiddag!' : 'Goedenavond!';
+  document.getElementById('greeting').textContent = greet;
+  document.getElementById('today-label').textContent = d.toLocaleDateString('nl-NL', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+
+  populateCustomerDropdown();
+  renderRoute();
+  renderClientsList();
+};
+
+// ---- TABS ----
+function switchTab(id, btn) {
+  document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+  document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('view-' + id).classList.add('active');
+  btn.classList.add('active');
+}
+
+// ---- ROUTE ----
+function renderRoute() {
+  const list = document.getElementById('route-list');
+  list.innerHTML = '';
+  let done = 0, earned = 0;
+  customers.forEach(c => {
+    const v = visits[c.id];
+    if (v) { done++; earned += c.price; }
+    const el = document.createElement('div');
+    el.className = 'route-item' + (v ? ' done' : '');
+    el.innerHTML = `
+      <div class="route-dot"></div>
+      <div class="route-info">
+        <div class="route-name">${c.name}</div>
+        <div class="route-addr">${c.addr}</div>
+        ${v ? `<span class="done-tag">✓ ${v.service}</span>` : ''}
+      </div>
+      <div class="route-price">
+        <div class="amt">€${c.price}</div>
+        <div class="freq">${c.freq}</div>
+      </div>
+      <div class="check-icon">✓</div>`;
+    if (!v) el.onclick = () => openModal(c);
+    list.appendChild(el);
+  });
+  document.getElementById('s-done').textContent = done;
+  document.getElementById('s-todo').textContent = customers.length - done;
+  document.getElementById('s-earned').textContent = '€' + earned;
+}
+
+// ---- MODAL ----
+function openModal(c) {
+  activeCustomer = c;
+  document.getElementById('modal-cust-name').textContent = c.name;
+  document.getElementById('modal-cust-addr').textContent = c.addr;
+  document.getElementById('modal-price').textContent = '€' + c.price;
+  document.getElementById('modal-note').value = '';
+  const grid = document.getElementById('svc-grid');
+  grid.innerHTML = '';
+  SERVICES.forEach(s => {
+    const b = document.createElement('button');
+    b.className = 'svc-btn';
+    b.textContent = s;
+    b.onclick = () => { grid.querySelectorAll('.svc-btn').forEach(x => x.classList.remove('sel')); b.classList.add('sel'); };
+    grid.appendChild(b);
+  });
+  document.getElementById('modal-overlay').classList.add('open');
+}
+
+function closeModal() {
+  document.getElementById('modal-overlay').classList.remove('open');
+  activeCustomer = null;
+}
+
+function confirmVisit() {
+  const sel = document.querySelector('#svc-grid .svc-btn.sel');
+  if (!sel) { showToast('Selecteer een dienst'); return; }
+  const note = document.getElementById('modal-note').value;
+  const d = new Date();
+  const dateStr = d.toLocaleDateString('nl-NL', { day: 'numeric', month: 'short', year: 'numeric' });
+  visits[activeCustomer.id] = { service: sel.textContent, note };
+  activeCustomer.history.unshift({ date: dateStr, service: sel.textContent, amount: activeCustomer.price, paid: false });
+  save();
+  closeModal();
+  renderRoute();
+  showToast('✓ ' + activeCustomer.name + ' geregistreerd');
+}
+
+// ---- CUSTOMER LOGIN ----
+function populateCustomerDropdown() {
+  const sel = document.getElementById('cust-select');
+  sel.innerHTML = '<option value="">— Selecteer —</option>';
+  customers.forEach(c => {
+    const o = document.createElement('option');
+    o.value = c.id;
+    o.textContent = c.name;
+    sel.appendChild(o);
+  });
+}
+
+function doLogin() {
+  const id = parseInt(document.getElementById('cust-select').value);
+  const pass = document.getElementById('cust-pass').value;
+  const c = customers.find(x => x.id === id);
+  if (!c) { showToast('Selecteer uw naam'); return; }
+  if (pass !== c.pass) { showToast('Onjuist wachtwoord'); return; }
+  loggedInCustomer = c;
+  renderPortal(c);
+  document.getElementById('cust-login').style.display = 'none';
+  document.getElementById('cust-portal').style.display = 'block';
+}
+
+function doLogout() {
+  loggedInCustomer = null;
+  document.getElementById('cust-login').style.display = 'block';
+  document.getElementById('cust-portal').style.display = 'none';
+  document.getElementById('cust-pass').value = '';
+}
+
+function renderPortal(c) {
+  document.getElementById('portal-name').textContent = c.name;
+  document.getElementById('portal-addr').textContent = c.addr + ' · ' + c.freq;
+  const total = c.history.reduce((a, h) => a + h.amount, 0);
+  const open = c.history.filter(h => !h.paid).reduce((a, h) => a + h.amount, 0);
+  document.getElementById('portal-stats').innerHTML = `
+    <div class="stat-card"><div class="stat-val">${c.history.length}</div><div class="stat-lbl">Bezoeken</div></div>
+    <div class="stat-card"><div class="stat-val">€${total}</div><div class="stat-lbl">Totaal ooit</div></div>
+    <div class="stat-card"><div class="stat-val" style="color:${open > 0 ? 'var(--orange)' : 'var(--green-dark)'}">€${open}</div><div class="stat-lbl">Openstaand</div></div>`;
+  const openBar = document.getElementById('portal-open-bar');
+  openBar.innerHTML = open > 0 ? `<div class="open-bar"><span class="open-bar-lbl">Openstaand bedrag</span><span class="open-bar-val">€${open}</span></div>` : '';
+  const tbody = document.getElementById('portal-tbody');
+  tbody.innerHTML = c.history.map(h => `
+    <tr>
+      <td>${h.date}</td>
+      <td>${h.service}</td>
+      <td>€${h.amount}</td>
+      <td><span class="pill ${h.paid ? 'pill-paid' : 'pill-open'}">${h.paid ? 'Betaald' : 'Open'}</span></td>
+    </tr>`).join('');
+}
+
+// ---- CLIENTS ADMIN ----
+function renderClientsList() {
+  const list = document.getElementById('clients-list');
+  list.innerHTML = '';
+  customers.forEach(c => {
+    const open = c.history.filter(h => !h.paid).reduce((a, h) => a + h.amount, 0);
+    const initials = c.name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase();
+    const el = document.createElement('div');
+    el.className = 'client-item';
+    el.innerHTML = `
+      <div class="avatar">${initials}</div>
+      <div class="client-info">
+        <div class="client-name">${c.name}</div>
+        <div class="client-addr">${c.addr}</div>
+      </div>
+      <div class="client-right">
+        <div class="client-price">€${c.price}/beurt</div>
+        ${open > 0 ? `<div class="client-open-warn">€${open} open</div>` : '<div class="client-ok">Alles betaald</div>'}
+      </div>`;
+    list.appendChild(el);
+  });
+}
+
+function toggleAddForm() {
+  document.getElementById('add-form').classList.toggle('open');
+}
+
+function saveNewClient() {
+  const name = document.getElementById('new-name').value.trim();
+  const addr = document.getElementById('new-addr').value.trim();
+  const price = parseFloat(document.getElementById('new-price').value);
+  const freq = document.getElementById('new-freq').value;
+  const pass = document.getElementById('new-pass').value.trim();
+  if (!name || !addr || !price || !pass) { showToast('Vul alle velden in'); return; }
+  const c = { id: nextId(), name, addr, price, freq, pass, history: [] };
+  customers.push(c);
+  save();
+  renderClientsList();
+  renderRoute();
+  populateCustomerDropdown();
+  toggleAddForm();
+  ['new-name','new-addr','new-price','new-pass'].forEach(id => document.getElementById(id).value = '');
+  showToast('✓ Klant ' + name + ' toegevoegd');
+}
+
+// ---- HELPERS ----
+function scrollToRoute() {
+  document.getElementById('route-list').scrollIntoView({ behavior: 'smooth' });
+}
+
+function showDayReport() {
+  const done = Object.keys(visits).map(id => {
+    const c = customers.find(x => x.id == id);
+    const v = visits[id];
+    return c ? `${c.name}: ${v.service}` : '';
+  }).filter(Boolean);
+  if (!done.length) { showToast('Nog geen bezoeken vandaag geregistreerd'); return; }
+  alert('Dagrapport ' + new Date().toLocaleDateString('nl-NL') + '\n\n' + done.join('\n'));
+}
+
+let toastTimer;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2800);
+}
+
+document.getElementById('modal-overlay').addEventListener('click', function(e) {
+  if (e.target === this) closeModal();
+});
+</script>
+</body>
+</html>
